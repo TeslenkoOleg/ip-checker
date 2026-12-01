@@ -21,9 +21,10 @@ export async function checkSsl(domain: string): Promise<SslResult> {
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    // Cloudflare-proxied sites answer 525/526 when their origin's TLS is broken
+    // On Cloudflare's edge a bad certificate comes back as a 525/526 response, not a thrown
+    // error, and without the reason. Proxied sites with a broken origin answer the same way.
     if (response.status === 525 || response.status === 526) {
-      return { domain, status: 'invalid', message: 'The site behind Cloudflare has an invalid certificate' };
+      return { domain, status: 'invalid', message: 'The server presented a certificate that could not be verified' };
     }
     return { domain, status: 'valid' };
   } catch (err) {

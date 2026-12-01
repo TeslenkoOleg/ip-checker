@@ -66,8 +66,8 @@ describe('SSL check', () => {
     expect(body).toEqual({ domain: 'example.com', status: 'invalid', message: reason });
   });
 
-  it('is invalid when a Cloudflare-proxied origin has a bad certificate', async () => {
-    mockFetch(() => new Response(null, { status: 526 }));
+  it.each([525, 526])('is invalid when the edge answers HTTP %i for a bad certificate', async (code) => {
+    mockFetch(() => new Response(null, { status: code }));
     expect((await call('/api/ssl?domain=example.com')).body.status).toBe('invalid');
   });
 
