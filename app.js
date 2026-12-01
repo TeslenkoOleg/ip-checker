@@ -3,11 +3,18 @@
 const API = {
   myIp: 'https://api.ipify.org?format=json',
   dns: 'https://dns.google/resolve',
-  ssl: 'https://quickcheckssl-g2dxjhdf6a-uc.a.run.app',
-  location: 'https://checklocation-g2dxjhdf6a-uc.a.run.app',
+  // served by the Cloudflare Worker in worker/ on the same origin
+  ssl: '/api/ssl',
+  location: '/api/location',
 };
 
 const DNS_TYPES = { A: 1, AAAA: 28 };
+const LOCATION_FIELDS = [
+  ['country', 'Country'],
+  ['city', 'City'],
+  ['latitude', 'Latitude'],
+  ['longitude', 'Longitude'],
+];
 const REQUEST_TIMEOUT_MS = 10000;
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -127,20 +134,13 @@ async function checkSsl(domain, result) {
       show(result, el('span', data.error, 'error'));
       return;
     }
-    if (!data.isValid) {
-      const reason = (data.message || '').replace(/^SSL certificate is not valid:?\s*/i, '');
-      show(result, el('div', 'SSL certificate is not valid.', 'error'), el('div', reason, 'muted'));
-      return;
+    if (data.status === 'valid') {
+      show(result, el('div', 'SSL certificate is valid.', 'ok'));
+    } else if (data.status === 'invalid') {
+      show(result, el('div', 'SSL certificate is not valid.', 'error'), el('div', data.message || '', 'muted'));
+    } else {
+      show(result, el('div', `Could not check SSL for ${domain}.`, 'error'), el('div', data.message || '', 'muted'));
     }
-    const details = [];
-    if (typeof data.daysLeft === 'number') {
-      const expiry = data.validTo ? ` (${new Date(data.validTo).toLocaleDateString()})` : '';
-      details.push(`Expires in ${data.daysLeft} day${data.daysLeft === 1 ? '' : 's'}${expiry}`);
-    }
-    if (data.issuer) {
-      details.push(`Issued by ${data.issuer}`);
-    }
-    show(result, el('div', 'SSL certificate is valid.', 'ok'), el('div', details.join(' · '), 'muted'));
   } catch (error) {
     show(result, el('span', 'Error checking the SSL certificate. Please try again.', 'error'));
     console.error(error);
@@ -156,13 +156,15 @@ async function checkLocation(ip, result) {
       return;
     }
     const table = el('table');
-    [['Country', data.country], ['City', data.city], ['Latitude', data.latitude], ['Longitude', data.longitude]]
-      .forEach(([label, value]) => {
+    // only rows the backend returned, so a missing database doesn't show a column of "Unknown"
+    LOCATION_FIELDS
+      .filter(([key]) => data[key] !== undefined)
+      .forEach(([key, label]) => {
         const row = el('tr');
-        row.append(el('th', label), el('td', String(value ?? 'Unknown')));
+        row.append(el('th', label), el('td', String(data[key])));
         table.append(row);
       });
-    show(result, table);
+    show(result, table.rows.length ? table : el('span', 'No data found for this IP.', 'muted'));
   } catch (error) {
     show(result, el('span', 'Error fetching location data. Please try again.', 'error'));
     console.error(error);
