@@ -1,0 +1,8 @@
+# Files wrangler dev must not serve as static assets (local dev only)
+worker/
+docs/
+.git/
+.idea/
+*.md
+.github/
+CNAME
