@@ -5,7 +5,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   // The Worker serves the whole site: the page from ../public and the API at /api/*
-  "routes": [{ "pattern": "ip.t-slen.com/*", "zone_name": "t-slen.com" }],
+  // A Custom Domain, not a route: the Worker is the origin, so same-zone fetches (the SSL check) reach it
+  "routes": [{ "pattern": "ip.t-slen.com", "custom_domain": true }],
   "assets": {
     "directory": "../public",
     "binding": "ASSETS",
