@@ -1,2 +1,4 @@
 *.swp
 .DS_Store
+# Local secrets for mise; never commit
+mise.local.toml
