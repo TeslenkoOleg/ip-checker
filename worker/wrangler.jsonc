@@ -4,8 +4,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
-  // The page itself stays on GitHub Pages; only /api/* is served by this Worker
-  "routes": [{ "pattern": "ip.t-slen.com/api/*", "zone_name": "t-slen.com" }],
+  // The Worker serves the whole site: the page from ../public and the API at /api/*
+  "routes": [{ "pattern": "ip.t-slen.com/*", "zone_name": "t-slen.com" }],
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    // Only /api/* runs the Worker code; every other path is a static file
+    "run_worker_first": ["/api/*"]
+  },
   "observability": { "enabled": true }
   // Secrets (set with `wrangler secret put`, see docs/setup-secrets.md):
   //   MAXMIND_ACCOUNT_ID, MAXMIND_LICENSE_KEY
