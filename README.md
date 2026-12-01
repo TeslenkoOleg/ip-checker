@@ -22,7 +22,7 @@ Location data comes from the MaxMind GeoLite web service
 
 ## Run locally
 
-Requires Node 24 (`worker/.nvmrc`):
+Requires Node 24 (`worker/.nvmrc`). With [mise](https://mise.jdx.dev), `mise install` sets it up from `mise.toml`:
 
 ```bash
 cd worker
