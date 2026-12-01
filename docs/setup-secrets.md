@@ -1,6 +1,6 @@
 # Setting up keys and access
 
-One-time setup for the Cloudflare Worker that serves `/api/*` on `ip.t-slen.com`.
+One-time setup for the Cloudflare Worker that serves `ip.t-slen.com`: the page and `/api/*`.
 Never commit any value from this guide. The repo is public.
 
 | What | Where it lives | Used by |

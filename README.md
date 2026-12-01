@@ -7,8 +7,9 @@ Free IP checker, live at https://ip.t-slen.com.
 - Checks a domain's SSL certificate
 - Finds the location of an IP address
 
-The SSL check and Location lookup are served by a Cloudflare Worker
-([`worker/`](worker/)) on the same origin, at `https://ip.t-slen.com/api/*`.
+The whole site is one Cloudflare Worker ([`worker/`](worker/)): it serves the
+static page from [`public/`](public/) and the SSL check and Location lookup at
+`https://ip.t-slen.com/api/*`.
 Location data comes from the MaxMind GeoLite web service
 ([ADR 0001](docs/adr/0001-location-lookup-via-maxmind-web-service.md)).
 
@@ -35,8 +36,7 @@ Location lookup needs MaxMind keys in `worker/.dev.vars`; see
 
 ## Deploy
 
-- **Page**: GitHub Pages serves the `main` branch root; `CNAME` sets the custom
-  domain. Pushing to `main` publishes it.
-- **Worker**: the `Worker` GitHub Actions workflow tests every change under
-  `worker/` and deploys it on push to `main`. One-time keys and access setup:
-  [docs/setup-secrets.md](docs/setup-secrets.md).
+The `Worker` GitHub Actions workflow tests every change under `worker/` or
+`public/` and deploys the Worker, page included, on push to `main`. Cloudflare
+serves the site and its certificate, so there is no separate origin. One-time
+keys and access setup: [docs/setup-secrets.md](docs/setup-secrets.md).

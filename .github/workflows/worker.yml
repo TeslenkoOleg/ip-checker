@@ -3,9 +3,9 @@ name: Worker
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'public/**', '.github/workflows/worker.yml']
   pull_request:
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'public/**', '.github/workflows/worker.yml']
 
 concurrency:
   group: worker-${{ github.ref }}
