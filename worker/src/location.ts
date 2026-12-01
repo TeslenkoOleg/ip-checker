@@ -1,3 +1,5 @@
+import { UPSTREAM_TIMEOUT_MS } from './http';
+
 export interface Location {
   country?: string;
   city?: string;
@@ -12,8 +14,7 @@ export interface LocationEnv {
 
 export type LocationResult =
   | { found: true; location: Location }
-  | { found: false; reason: 'not-found' | 'reserved' }
-  | { found: false; reason: 'unavailable' };
+  | { found: false; reason: 'not-found' | 'reserved' | 'unavailable' };
 
 interface MaxMindCity {
   country?: { names?: { en?: string } };
@@ -23,7 +24,6 @@ interface MaxMindCity {
 }
 
 const ENDPOINT = 'https://geolite.info/geoip/v2.1/city/';
-const TIMEOUT_MS = 5000;
 
 // Looks the IP up in the MaxMind GeoLite web service (see docs/adr/0001)
 export async function lookupLocation(ip: string, env: LocationEnv): Promise<LocationResult> {
@@ -38,7 +38,7 @@ export async function lookupLocation(ip: string, env: LocationEnv): Promise<Loca
         Authorization: 'Basic ' + btoa(`${env.MAXMIND_ACCOUNT_ID}:${env.MAXMIND_LICENSE_KEY}`),
         Accept: 'application/json',
       },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch (err) {
     console.error('MaxMind request failed', err);
@@ -64,9 +64,17 @@ export async function lookupLocation(ip: string, env: LocationEnv): Promise<Loca
 function toLocation(data: MaxMindCity): Location {
   const location: Location = {};
   const country = data.country?.names?.en ?? data.registered_country?.names?.en;
-  if (country) location.country = country;
-  if (data.city?.names?.en) location.city = data.city.names.en;
-  if (typeof data.location?.latitude === 'number') location.latitude = data.location.latitude;
-  if (typeof data.location?.longitude === 'number') location.longitude = data.location.longitude;
+  if (country) {
+    location.country = country;
+  }
+  if (data.city?.names?.en) {
+    location.city = data.city.names.en;
+  }
+  if (typeof data.location?.latitude === 'number') {
+    location.latitude = data.location.latitude;
+  }
+  if (typeof data.location?.longitude === 'number') {
+    location.longitude = data.location.longitude;
+  }
   return location;
 }

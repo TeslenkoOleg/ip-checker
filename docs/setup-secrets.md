@@ -10,7 +10,7 @@ Never commit any value from this guide. The repo is public.
 | Cloudflare API token and Account ID | GitHub Actions secrets | deploys from CI |
 | Rate limiting rule | Cloudflare dashboard | protects `/api/*` |
 
-The R2 keys from `tslen-workhub` (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) are not needed. They only work with R2 storage and can't deploy Workers.
+R2 storage keys (S3-style access key ID and secret) are not needed. They only work with R2 storage and can't deploy Workers.
 
 ---
 
@@ -44,7 +44,7 @@ The R2 keys from `tslen-workhub` (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) ar
    MAXMIND_LICENSE_KEY=xxxxxxxx
    ```
 
-The free GeoLite web service allows 1000 lookups per day. Answers are cached, so that's plenty. See [ADR 0001](adr/0001-geolocation-via-maxmind-web-service.md).
+The free GeoLite web service allows 1000 lookups per day. Answers are cached, so that's plenty. See [ADR 0001](adr/0001-location-lookup-via-maxmind-web-service.md).
 
 ## 2. Cloudflare login on your machine
 
@@ -62,7 +62,11 @@ Note the **Account ID**. You'll need it in step 3.
 3. Narrow it down:
    - **Account Resources**: Include → your account.
    - **Zone Resources**: Include → Specific zone → `t-slen.com`.
-   - The template already has the permissions it needs: *Account · Workers Scripts · Edit* and *Zone · Workers Routes · Edit*.
+   - The template grants more than a deploy needs. Keep only these permissions and delete the rest (KV, R2, Pages, Containers, Builds, Agents, Observability, Tail):
+     - *Account · Workers Scripts · Edit*
+     - *Account · Account Settings · Read*
+     - *Zone · Workers Routes · Edit*
+     - *User · User Details · Read* and *User · Memberships · Read*
 4. **Continue to summary → Create Token**, then copy the token (it's shown once).
 5. Check the token:
 

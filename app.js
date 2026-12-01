@@ -136,11 +136,10 @@ async function checkSsl(domain, result) {
     }
     if (data.status === 'valid') {
       show(result, el('div', 'SSL certificate is valid.', 'ok'));
-    } else if (data.status === 'invalid') {
-      show(result, el('div', 'SSL certificate is not valid.', 'error'), el('div', data.message || '', 'muted'));
-    } else {
-      show(result, el('div', `Could not check SSL for ${domain}.`, 'error'), el('div', data.message || '', 'muted'));
+      return;
     }
+    const headline = data.status === 'invalid' ? 'SSL certificate is not valid.' : `Could not check SSL for ${domain}.`;
+    show(result, el('div', headline, 'error'), el('div', data.message || '', 'muted'));
   } catch (error) {
     show(result, el('span', 'Error checking the SSL certificate. Please try again.', 'error'));
     console.error(error);

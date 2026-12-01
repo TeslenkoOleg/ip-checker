@@ -10,7 +10,7 @@ Free IP checker, live at https://ip.t-slen.com.
 The SSL check and Location lookup are served by a Cloudflare Worker
 ([`worker/`](worker/)) on the same origin, at `https://ip.t-slen.com/api/*`.
 Location data comes from the MaxMind GeoLite web service
-([ADR 0001](docs/adr/0001-geolocation-via-maxmind-web-service.md)).
+([ADR 0001](docs/adr/0001-location-lookup-via-maxmind-web-service.md)).
 
 ## API
 

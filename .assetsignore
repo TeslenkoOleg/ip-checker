@@ -4,3 +4,5 @@ docs/
 .git/
 .idea/
 *.md
+.github/
+CNAME

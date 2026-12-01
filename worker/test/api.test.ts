@@ -133,9 +133,11 @@ describe('Location lookup', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('returns 404 when MaxMind has no data for the IP', async () => {
-    maxmind(() => Response.json({ code: 'IP_ADDRESS_NOT_FOUND' }, { status: 404 }));
+  it('returns 404 when MaxMind has no data for the IP, and caches that answer', async () => {
+    const fetch = maxmind(() => Response.json({ code: 'IP_ADDRESS_NOT_FOUND' }, { status: 404 }));
     expect((await call('/api/location?ip=3.3.3.3')).status).toBe(404);
+    expect((await call('/api/location?ip=3.3.3.3')).status).toBe(404);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('returns 404 for private addresses', async () => {

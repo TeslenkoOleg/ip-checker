@@ -1,3 +1,5 @@
+import { UPSTREAM_TIMEOUT_MS } from './http';
+
 export type SslStatus = 'valid' | 'invalid' | 'unreachable';
 
 export interface SslResult {
@@ -6,20 +8,20 @@ export interface SslResult {
   message?: string;
 }
 
-const TIMEOUT_MS = 5000;
-const DOH = 'https://cloudflare-dns.com/dns-query';
+const DNS_OVER_HTTPS = 'https://cloudflare-dns.com/dns-query';
+const DNS_TYPES = { A: 1, AAAA: 28 };
 
-// Any HTTP response means the TLS handshake succeeded, so the certificate is trusted.
+// Any HTTP response means the TLS handshake succeeded, so the certificate verifies.
 // Only a failed handshake makes it invalid; DNS failures and timeouts mean we couldn't tell.
 export async function checkSsl(domain: string): Promise<SslResult> {
-  if (!(await resolves(domain))) {
+  if (await hasNoAddress(domain)) {
     return { domain, status: 'unreachable', message: 'Domain does not resolve to an IP address' };
   }
   try {
     const response = await fetch(`https://${domain}/`, {
       method: 'HEAD',
       redirect: 'manual',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     // On Cloudflare's edge a bad certificate comes back as a 525/526 response, not a thrown
     // error, and without the reason. Proxied sites with a broken origin answer the same way.
@@ -28,6 +30,7 @@ export async function checkSsl(domain: string): Promise<SslResult> {
     }
     return { domain, status: 'valid' };
   } catch (err) {
+    // Thrown TLS errors only happen outside the edge (local workerd), where they carry the reason
     const message = err instanceof Error ? err.message : String(err);
     if (/certificate|tls|ssl|handshake/i.test(message)) {
       return { domain, status: 'invalid', message: describeTlsError(message) };
@@ -50,19 +53,20 @@ function describeTlsError(message: string): string {
   return 'The TLS handshake failed';
 }
 
-async function resolves(domain: string): Promise<boolean> {
-  const lookups = ['A', 'AAAA'].map(async (type) => {
-    const response = await fetch(`${DOH}?name=${encodeURIComponent(domain)}&type=${type}`, {
+// True only when DNS answered and has no A/AAAA records; if DNS-over-HTTPS itself fails,
+// we can't say, so the site request decides
+async function hasNoAddress(domain: string): Promise<boolean> {
+  const lookups = Object.entries(DNS_TYPES).map(async ([name, code]) => {
+    const response = await fetch(`${DNS_OVER_HTTPS}?name=${encodeURIComponent(domain)}&type=${name}`, {
       headers: { Accept: 'application/dns-json' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     const data = (await response.json()) as { Answer?: { type: number }[] };
-    return (data.Answer ?? []).some((answer) => answer.type === 1 || answer.type === 28);
+    return (data.Answer ?? []).some((answer) => answer.type === code);
   });
   const results = await Promise.allSettled(lookups);
-  // If DoH itself fails, don't claim the domain is unreachable; let the fetch decide
   if (results.every((r) => r.status === 'rejected')) {
-    return true;
+    return false;
   }
-  return results.some((r) => r.status === 'fulfilled' && r.value);
+  return !results.some((r) => r.status === 'fulfilled' && r.value);
 }
